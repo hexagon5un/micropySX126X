@@ -37,32 +37,19 @@ if implementation.name == 'circuitpython':
 
 class SX126X:
 
-    def __init__(self, spi_bus, clk, mosi, miso, cs, irq, rst, gpio):
+    def __init__(self, spi_host, sck, mosi, miso, cs, irq, rst, gpio):
         self._irq = irq
-        if implementation.name == 'micropython':
-          try:
-              self.spi = SPI(spi_bus, mode=SPI.MASTER, baudrate=2000000, pins=(clk, mosi, miso))        # Pycom variant uPy
-          except:
-              self.spi = SPI(spi_bus, baudrate=2000000, sck=Pin(clk), mosi=Pin(mosi), miso=Pin(miso))   # Generic variant uPy
-          self.cs = Pin(cs, mode=Pin.OUT)
-          self.irq = Pin(irq, mode=Pin.IN)
-          self.rst = Pin(rst, mode=Pin.OUT)
-          self.gpio = Pin(gpio, mode=Pin.IN)
+        ## Begin LVGL-Micropython specific stuff here
+        
+        self.spi_bus = SPI.Bus(host=spi_host, sck=sck, mosi=mosi, miso=miso)
+        self.spi = SPI.Device(spi_bus=self.spi_bus, freq=2000000, cs=cs)
+        
+        ## end LVGL-Micropython specific stuff here
 
-        if implementation.name == 'circuitpython':
-          self.spi = busio.SPI(clk, MOSI=mosi, MISO=miso)
-          while not self.spi.try_lock():
-              pass
-          self.spi.configure(baudrate=2000000, phase=0, polarity=0, bits=8)
-          self.spi.unlock()
-          self.cs = digitalio.DigitalInOut(cs)
-          self.cs.switch_to_output(value=True)
-          self.irq = digitalio.DigitalInOut(irq)
-          self.irq.switch_to_input()
-          self.rst = digitalio.DigitalInOut(rst)
-          self.rst.switch_to_output(value=True)
-          self.gpio = digitalio.DigitalInOut(gpio)
-          self.gpio.switch_to_input()
+        self.cs = Pin(cs, mode=Pin.OUT)
+        self.irq = Pin(irq, mode=Pin.IN)
+        self.rst = Pin(rst, mode=Pin.OUT)
+        self.gpio = Pin(gpio, mode=Pin.IN)
 
         self._bwKhz = 0
         self._sf = 0
